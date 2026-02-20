@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<title>Arts Engine — X.ai Storyboard Generator</title>
+<link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script>
+if (typeof param === 'undefined') { var param = {}; }
+param.showsearch = "false";
+</script>
+
+<link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
+<link type="text/css" rel="stylesheet" href="/projects/css/issues.css" />
+<link type="text/css" rel="stylesheet" href="css/arts-engine.css" />
+
+<script type="text/javascript" src="/localsite/js/localsite.js?showheader=true"></script>
+<script type="text/javascript" src="/projects/js/issues.js"></script>
+<script type="text/javascript" src="js/arts-engine.js"></script>
+
+</head>
+
+<body>
+<div class="content contentpadding" style="padding-top:30px; max-width:1600px">
+
+  <!-- Page header -->
+  <div style="margin-bottom:24px">
+    <h1 style="margin:0 0 6px 0; font-size:1.8rem">
+      <span class="material-icons" style="vertical-align:middle;margin-right:8px;color:#4a90e2">auto_awesome</span>Arts Engine
+    </h1>
+    <p style="margin:0; color:#888; font-size:0.95rem">
+      Image &amp; text generation via X.ai Grok API · Storyboard builder
+    </p>
+    <div class="ae-backend-status" style="margin-top:8px">
+      <span class="ae-backend-dot checking" id="backendDot"></span>
+      <span id="backendLabel">Checking backend…</span>
+      <span style="color:#bbb;margin:0 6px">·</span>
+      <a href="http://localhost:8082/api/health" target="_blank" style="font-size:0.78rem;color:#aaa">:8082/health</a>
+    </div>
+  </div>
+
+  <!-- Main layout -->
+  <div class="ae-container">
+
+    <!-- =====================================================================
+         LEFT COLUMN — Prompt Input, Controls, Storyboard, Gallery
+         ===================================================================== -->
+    <div class="ae-left">
+
+      <!-- Prompt Input Panel -->
+      <div class="ae-panel" id="promptPanel">
+        <h3>Prompt</h3>
+        <textarea id="promptInput" placeholder="Enter an image or text prompt… (Ctrl+Enter to generate)&#10;&#10;Example: A honey bee near wildflowers at golden hour, photorealistic"></textarea>
+
+        <!-- CSV upload -->
+        <div class="ae-csv-row">
+          <label class="ae-csv-btn" for="csvFileInput" title="Load prompts from a CSV file with a 'Prompt' column">
+            <span class="material-icons" style="font-size:1rem">upload_file</span>
+            Load CSV
+          </label>
+          <input type="file" id="csvFileInput" accept=".csv" style="display:none">
+          <span class="ae-csv-name" id="csvFileName">No file loaded</span>
+          <span style="flex:1"></span>
+          <button class="ae-csv-btn" onclick="document.getElementById('addSceneBtn').click()" title="Add current prompt as a new scene">
+            <span class="material-icons" style="font-size:1rem">add</span>
+            Add Scene
+          </button>
+          <button id="addSceneBtn" style="display:none"></button>
+          <button class="ae-csv-btn" id="clearPromptsBtn" title="Clear all scenes">
+            <span class="material-icons" style="font-size:1rem">clear_all</span>
+            Clear
+          </button>
+        </div>
+
+        <!-- Loaded prompts list -->
+        <div id="promptList"></div>
+      </div>
+
+      <!-- Aspect Ratio Selector -->
+      <div class="ae-panel">
+        <h3>Aspect Ratio</h3>
+        <div class="ae-ratio-group">
+
+          <!-- Square 1:1 -->
+          <button class="ae-ratio-btn" data-ratio="square">
+            <div class="ratio-icon">
+              <div class="ratio-box" style="width:32px;height:32px"></div>
+            </div>
+            <span class="ratio-label">Square 1:1</span>
+          </button>
+
+          <!-- Landscape Wide 16:9 -->
+          <button class="ae-ratio-btn" data-ratio="landscape-wide">
+            <div class="ratio-icon">
+              <div class="ratio-box" style="width:48px;height:27px"></div>
+            </div>
+            <span class="ratio-label">Wide 16:9</span>
+          </button>
+
+          <!-- Landscape 4:3 -->
+          <button class="ae-ratio-btn" data-ratio="landscape">
+            <div class="ratio-icon">
+              <div class="ratio-box" style="width:40px;height:30px"></div>
+            </div>
+            <span class="ratio-label">Landscape 4:3</span>
+          </button>
+
+          <!-- Portrait Tall 9:16 -->
+          <button class="ae-ratio-btn" data-ratio="portrait-tall">
+            <div class="ratio-icon">
+              <div class="ratio-box" style="width:18px;height:32px"></div>
+            </div>
+            <span class="ratio-label">Tall 9:16</span>
+          </button>
+
+          <!-- Portrait 3:4 -->
+          <button class="ae-ratio-btn" data-ratio="portrait">
+            <div class="ratio-icon">
+              <div class="ratio-box" style="width:24px;height:32px"></div>
+            </div>
+            <span class="ratio-label">Portrait 3:4</span>
+          </button>
+
+        </div>
+      </div>
+
+      <!-- Output Type + Generate -->
+      <div class="ae-panel">
+        <h3>Output</h3>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px">
+
+          <!-- Output type buttons -->
+          <div class="ae-type-row">
+            <button class="ae-type-btn" data-type="image">
+              <span class="material-icons" style="font-size:0.95rem;vertical-align:middle">image</span>
+              Image
+            </button>
+            <button class="ae-type-btn" data-type="text">
+              <span class="material-icons" style="font-size:0.95rem;vertical-align:middle">text_fields</span>
+              Text
+            </button>
+            <button class="ae-type-btn disabled" data-type="video" title="Video generation coming soon">
+              <span class="material-icons" style="font-size:0.95rem;vertical-align:middle">videocam</span>
+              Video <small style="font-size:0.7em">(soon)</small>
+            </button>
+          </div>
+
+          <!-- Variations count -->
+          <div class="ae-variations-row">
+            <label for="variationsInput">Variations:</label>
+            <input type="number" id="variationsInput" min="1" max="4" value="1">
+          </div>
+
+          <!-- Model selector (image type hides this) -->
+          <div id="modelRow">
+            <select id="modelSelect" class="ae-model-select" title="Text model">
+              <option value="grok-3">grok-3</option>
+              <option value="grok-2-1212">grok-2-1212</option>
+              <option value="grok-beta">grok-beta</option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- Generate button -->
+        <div style="margin-top:14px">
+          <button id="generateBtn">
+            <span class="material-icons">auto_awesome</span>
+            Generate
+          </button>
+        </div>
+
+        <!-- Status bar -->
+        <div id="statusBar"></div>
+      </div>
+
+      <!-- Storyboard Flowchart Panel -->
+      <div class="ae-panel">
+        <h3>
+          <span class="material-icons" style="font-size:1rem;vertical-align:middle;margin-right:4px">account_tree</span>
+          Storyboard Flow
+        </h3>
+        <p style="margin:0 0 12px 0;font-size:0.85rem;color:#888">
+          ComfyUI-style scene graph — load a CSV or add scenes above
+        </p>
+        <div id="storyboardContainer"></div>
+      </div>
+
+      <!-- Gallery Panel (shown after generation) -->
+      <div class="ae-panel" id="galleryPanel">
+        <h3>
+          <span class="material-icons" style="font-size:1rem;vertical-align:middle;margin-right:4px">photo_library</span>
+          Generated Output
+        </h3>
+        <div id="gallery" class="ae-gallery"></div>
+      </div>
+
+    </div><!-- /ae-left -->
+
+    <!-- =====================================================================
+         RIGHT COLUMN — GitHub Token Widget + Settings
+         ===================================================================== -->
+    <div class="ae-right">
+
+      <!-- Arts Engine / GitHub Token Widget -->
+      <div class="ae-panel">
+        <h3>
+          <span class="material-icons" style="font-size:1rem;vertical-align:middle;margin-right:4px">hub</span>
+          GitHub Output
+        </h3>
+        <p style="margin:0 0 10px 0;font-size:0.83rem;color:#888">
+          Enter your GitHub token to save generated images to your repo
+        </p>
+        <!-- Reuses projects/js/issues.js GitHubIssuesManager -->
+        <div id="issues-root"></div>
+
+        <!-- Save button (shown after generation) -->
+        <button id="saveGithubBtn">
+          <span class="material-icons" style="font-size:1rem">upload</span>
+          Save to GitHub
+        </button>
+      </div>
+
+      <!-- Generation Settings -->
+      <div class="ae-panel">
+        <h3>
+          <span class="material-icons" style="font-size:1rem;vertical-align:middle;margin-right:4px">settings</span>
+          Settings
+        </h3>
+        <div class="ae-settings-row">
+          <label>
+            Backend URL
+            <input type="text" id="apiBaseInput" value="http://localhost:8082"
+              style="padding:6px 10px;border:1.5px solid #ddd;border-radius:8px;font-size:0.85rem;width:100%;box-sizing:border-box"
+              onchange="artsEngine && (artsEngine.apiBase = this.value + '/api')">
+          </label>
+          <div style="font-size:0.8rem;color:#aaa;line-height:1.5">
+            <strong>Start Arts Engine backend:</strong><br>
+            <code style="background:rgba(0,0,0,0.06);padding:2px 5px;border-radius:4px;font-size:0.78rem">
+              cd requests &amp;&amp; cargo run
+            </code>
+          </div>
+          <div style="font-size:0.8rem;color:#aaa;line-height:1.5">
+            <strong>Set your X.ai API key:</strong><br>
+            Add <code style="background:rgba(0,0,0,0.06);padding:2px 4px;border-radius:4px">XAI_API_KEY=...</code> to <code style="background:rgba(0,0,0,0.06);padding:2px 4px;border-radius:4px">docker/.env</code>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sample CSV download -->
+      <div class="ae-panel">
+        <h3>
+          <span class="material-icons" style="font-size:1rem;vertical-align:middle;margin-right:4px">table_chart</span>
+          Sample Prompts
+        </h3>
+        <p style="margin:0 0 10px 0;font-size:0.83rem;color:#888">
+          Load a CSV with a <strong>Prompt</strong> column. Optional columns:
+          <code>Industry</code>, <code>aspect_ratio</code>, <code>style</code>, <code>scene</code>
+        </p>
+        <a href="prompts.csv" download class="ae-csv-btn" style="display:inline-flex;text-decoration:none">
+          <span class="material-icons" style="font-size:1rem">download</span>
+          Download sample CSV
+        </a>
+        <div style="margin-top:10px;font-size:0.8rem;color:#aaa">
+          Also compatible with<br>
+          <a href="../ME-prompts-2021.csv" style="color:#4a90e2;font-size:0.8rem">ME-prompts-2021.csv</a>
+          (NAICS industry format)
+        </div>
+      </div>
+
+      <!-- Existing X.ai image generation reference -->
+      <div class="ae-panel" style="font-size:0.83rem">
+        <h3>
+          <span class="material-icons" style="font-size:1rem;vertical-align:middle;margin-right:4px">info</span>
+          API Reference
+        </h3>
+        <ul style="margin:0;padding-left:16px;color:#888;line-height:1.8">
+          <li><a href="https://docs.x.ai/docs" target="_blank">X.ai API Docs</a></li>
+          <li><a href="https://docs.rs/api_xai/latest/api_xai/" target="_blank">api_xai Rust crate</a></li>
+          <li><a href="https://www.florafauna.ai" target="_blank">FloraFauna.ai</a> — storyboard reference</li>
+        </ul>
+      </div>
+
+    </div><!-- /ae-right -->
+
+  </div><!-- /ae-container -->
+
+  <br><br>
+</div><!-- /content -->
+
+<!-- Lightbox overlay -->
+<div class="ae-lightbox" id="aeLightbox">
+  <span class="ae-lightbox-close material-icons" onclick="artsEngine && artsEngine.closeLightbox()">close</span>
+  <img id="aeLightboxImg" src="" alt="Generated image">
+</div>
+
+<script>
+// Update model row visibility based on output type
+document.addEventListener('DOMContentLoaded', function () {
+  function updateModelRow() {
+    const type = document.querySelector('.ae-type-btn.active')?.dataset?.type;
+    const modelRow = document.getElementById('modelRow');
+    if (modelRow) modelRow.style.display = (type === 'text') ? '' : 'none';
+  }
+
+  document.querySelectorAll('.ae-type-btn').forEach(btn => {
+    btn.addEventListener('click', updateModelRow);
+  });
+
+  // Set initial state
+  updateModelRow();
+
+  // Re-sync model row after ArtsEngine restores prefs
+  if (typeof waitForElm === 'function') {
+    waitForElm('#generateBtn').then(updateModelRow);
+  }
+});
+</script>
+
+</body>
+</html>
